@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">VEX</string>
+    <string name="widget_full_name">VEX · Tarjeta Completa</string>
+    <string name="widget_compact_name">VEX · Tarjeta Compacta</string>
+    <string name="widget_full_desc">Muestra Dólar BCV, Euro BCV, USDT Binance y brecha en tiempo real.</string>
+    <string name="widget_compact_desc">Tarjeta compacta con Dólar BCV, USDT Binance y brecha.</string>
+</resources>
