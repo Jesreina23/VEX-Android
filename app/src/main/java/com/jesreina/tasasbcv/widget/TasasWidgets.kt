@@ -183,17 +183,16 @@ object WidgetUpdater {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             return RemoteViews(
                 mapOf(
-                    SizeF(100f, 50f) to rowView,
-                    SizeF(180f, 50f) to rowView,
-                    SizeF(100f, 105f) to cardView,
-                    SizeF(220f, 105f) to cardView
+                    SizeF(80f, 50f) to cardView,    // 2x2 normal y cualquier tamaño cuadrado/vertical
+                    SizeF(240f, 50f) to rowView,    // SOLO cuando se estira ancho y bajito (4x1 / 5x1)
+                    SizeF(240f, 110f) to cardView   // Ancho y alto (4x2 / 4x3) -> tarjeta 3D grande
                 )
             )
         }
 
         val minH = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 120) ?: 120
         val minW = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 150) ?: 150
-        return if (minH in 1..95 && minW >= 180) rowView else cardView
+        return if (minH in 1..90 && minW >= 240) rowView else cardView
     }
 
     private fun buildSingleCompactLayout(
