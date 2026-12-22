@@ -38,7 +38,7 @@
                 android:resource="@xml/widget_tasas_full_info" />
         </receiver>
 
-        <!-- Widget 2: Tarjeta Compacta (USD BCV + USDT + Brecha) -->
+        <!-- Widget 2: Tarjeta Única 2x2 Liquid Glass con swipe vertical -->
         <receiver
             android:name=".widget.TasasCompactWidgetProvider"
             android:exported="true"
@@ -46,11 +46,17 @@
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="com.jesreina.tasasbcv.ACTION_REFRESH_WIDGET" />
+                <action android:name="com.jesreina.tasasbcv.ACTION_NEXT_CARD" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_tasas_compact_info" />
         </receiver>
+
+        <service
+            android:name=".widget.TasasFlipperService"
+            android:exported="false"
+            android:permission="android.permission.BIND_REMOTEVIEWS" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

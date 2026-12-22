@@ -6,6 +6,7 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.widget.RemoteViews
 import com.jesreina.tasasbcv.MainActivity
 import com.jesreina.tasasbcv.R
@@ -16,10 +17,11 @@ import com.jesreina.tasasbcv.sync.SyncScheduler
 
 object WidgetUpdater {
     const val ACTION_REFRESH_WIDGET = "com.jesreina.tasasbcv.ACTION_REFRESH_WIDGET"
+    const val ACTION_NEXT_CARD = "com.jesreina.tasasbcv.ACTION_NEXT_CARD"
 
-    private const val COLOR_UP = 0xFF10B981.toInt()
-    private const val COLOR_DOWN = 0xFFEF4444.toInt()
-    private const val COLOR_FLAT = 0xFF94949E.toInt()
+    private const val COLOR_UP = 0xFF6EE7B7.toInt()
+    private const val COLOR_DOWN = 0xFFF87171.toInt()
+    private const val COLOR_FLAT = 0xFFCBD5E1.toInt()
 
     fun updateAll(context: Context) {
         val mgr = AppWidgetManager.getInstance(context)
@@ -32,7 +34,10 @@ object WidgetUpdater {
 
         val compactIds = mgr.getAppWidgetIds(ComponentName(context, TasasCompactWidgetProvider::class.java))
         for (id in compactIds) {
-            mgr.updateAppWidget(id, buildCompactViews(context, snapshot))
+            mgr.updateAppWidget(id, buildCompactViews(context, id))
+        }
+        if (compactIds.isNotEmpty()) {
+            mgr.notifyAppWidgetViewDataChanged(compactIds, R.id.widget_flipper)
         }
     }
 
@@ -48,6 +53,18 @@ object WidgetUpdater {
         )
     }
 
+    private fun openAppTemplateIntent(context: Context): PendingIntent {
+        val intent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        return PendingIntent.getActivity(
+            context,
+            1002,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
+        )
+    }
+
     private fun refreshIntent(context: Context, cls: Class<*>): PendingIntent {
         val intent = Intent(context, cls).apply {
             action = ACTION_REFRESH_WIDGET
@@ -55,6 +72,20 @@ object WidgetUpdater {
         return PendingIntent.getBroadcast(
             context,
             cls.name.hashCode(),
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+
+    private fun nextCardIntent(context: Context, appWidgetId: Int): PendingIntent {
+        val intent = Intent(context, TasasCompactWidgetProvider::class.java).apply {
+            action = ACTION_NEXT_CARD
+            putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+            data = Uri.parse("vex://next/$appWidgetId")
+        }
+        return PendingIntent.getBroadcast(
+            context,
+            2000 + appWidgetId,
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
@@ -99,35 +130,31 @@ object WidgetUpdater {
         rv.setTextViewText(R.id.tv_usdt_trend, TasasRepository.formatTrendPill(s.trendUsdt))
         rv.setTextColor(R.id.tv_usdt_trend, trendColor(s.trendUsdt))
 
-        val brechaTxt = "BRECHA ${TasasRepository.formatPct(s.brechaUsdPct, 1)}"
-        rv.setTextViewText(R.id.tv_brecha, brechaTxt)
+        rv.setTextViewText(R.id.tv_brecha, "BRECHA ${TasasRepository.formatPct(s.brechaUsdPct, 1)}")
         rv.setTextColor(R.id.tv_brecha, COLOR_UP)
 
         rv.setTextViewText(R.id.tv_updated, TasasRepository.formatUpdatedCompact(s.updatedAt))
         return rv
     }
 
-    fun buildCompactViews(context: Context, s: TasasSnapshot?): RemoteViews {
+    fun buildCompactViews(context: Context, appWidgetId: Int): RemoteViews {
         val rv = RemoteViews(context.packageName, R.layout.widget_tasas_compact)
         rv.setOnClickPendingIntent(R.id.widget_compact_root, openAppIntent(context))
         rv.setOnClickPendingIntent(
             R.id.btn_compact_refresh,
             refreshIntent(context, TasasCompactWidgetProvider::class.java)
         )
+        rv.setOnClickPendingIntent(
+            R.id.btn_compact_next,
+            nextCardIntent(context, appWidgetId)
+        )
 
-        if (s == null || !s.hasAnyRate()) {
-            rv.setTextViewText(R.id.tv_c_usd, "--")
-            rv.setTextViewText(R.id.tv_c_usdt, "--")
-            rv.setTextViewText(R.id.tv_c_meta, "Toca ⟳")
-            return rv
+        val svcIntent = Intent(context, TasasFlipperService::class.java).apply {
+            putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+            data = Uri.parse("vex://flipper/$appWidgetId")
         }
-
-        rv.setTextViewText(R.id.tv_c_usd, TasasRepository.formatBs(s.dolarBcv))
-        rv.setTextViewText(R.id.tv_c_usdt, TasasRepository.formatBs(s.usdtBinance))
-
-        val brecha = s.brechaUsdPct?.let { TasasRepository.formatPct(it, 1) } ?: ""
-        val hora = TasasRepository.formatUpdatedCompact(s.updatedAt)
-        rv.setTextViewText(R.id.tv_c_meta, listOf(brecha, hora).filter { it.isNotBlank() }.joinToString(" · "))
+        rv.setRemoteAdapter(R.id.widget_flipper, svcIntent)
+        rv.setPendingIntentTemplate(R.id.widget_flipper, openAppTemplateIntent(context))
         return rv
     }
 }
@@ -160,8 +187,21 @@ class TasasCompactWidgetProvider : AppWidgetProvider() {
 
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
-        if (intent.action == WidgetUpdater.ACTION_REFRESH_WIDGET) {
-            SyncScheduler.triggerImmediateRefresh(context)
+        when (intent.action) {
+            WidgetUpdater.ACTION_REFRESH_WIDGET -> {
+                SyncScheduler.triggerImmediateRefresh(context)
+            }
+            WidgetUpdater.ACTION_NEXT_CARD -> {
+                val id = intent.getIntExtra(
+                    AppWidgetManager.EXTRA_APPWIDGET_ID,
+                    AppWidgetManager.INVALID_APPWIDGET_ID
+                )
+                if (id != AppWidgetManager.INVALID_APPWIDGET_ID) {
+                    val rv = RemoteViews(context.packageName, R.layout.widget_tasas_compact)
+                    rv.showNext(R.id.widget_flipper)
+                    AppWidgetManager.getInstance(context).partiallyUpdateAppWidget(id, rv)
+                }
+            }
         }
     }
 }

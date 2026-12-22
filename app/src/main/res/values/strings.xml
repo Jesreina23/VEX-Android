@@ -1,7 +1,7 @@
 <resources>
     <string name="app_name">VEX</string>
-    <string name="widget_full_name">VEX · Tarjeta Completa</string>
-    <string name="widget_compact_name">VEX · Tarjeta Compacta</string>
-    <string name="widget_full_desc">Muestra Dólar BCV, Euro BCV, USDT Binance y brecha en tiempo real.</string>
-    <string name="widget_compact_desc">Tarjeta compacta con Dólar BCV, USDT Binance y brecha.</string>
+    <string name="widget_full_name">VEX · Liquid Glass 4×2</string>
+    <string name="widget_compact_name">VEX · Tarjeta Única 2×2</string>
+    <string name="widget_full_desc">Tarjeta Liquid Glass con Dólar BCV, Euro BCV, USDT y brecha.</string>
+    <string name="widget_compact_desc">Tarjeta Liquid Glass de una sola tasa: desliza o toca › para rotar entre BCV, EUR, USDT y brecha.</string>
 </resources>

@@ -5,8 +5,9 @@
     android:layout_height="match_parent"
     android:background="@drawable/bg_widget_card"
     android:orientation="vertical"
-    android:padding="12dp">
+    android:padding="13dp">
 
+    <!-- Cabecera Liquid Glass 2x2 -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -17,10 +18,22 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:letterSpacing="0.12"
+            android:letterSpacing="0.14"
             android:text="VEX"
-            android:textColor="#94949E"
-            android:textSize="9sp"
+            android:textColor="#E2E8F0"
+            android:textSize="10sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/btn_compact_next"
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:layout_marginEnd="6dp"
+            android:background="@drawable/bg_widget_refresh"
+            android:gravity="center"
+            android:text="›"
+            android:textColor="#6EE7B7"
+            android:textSize="14sp"
             android:textStyle="bold" />
 
         <TextView
@@ -30,81 +43,18 @@
             android:background="@drawable/bg_widget_refresh"
             android:gravity="center"
             android:text="⟳"
-            android:textColor="#10B981"
+            android:textColor="#F8FAFC"
             android:textSize="12sp"
             android:textStyle="bold" />
     </LinearLayout>
 
-    <LinearLayout
+    <!-- Flipper nativo con swipe vertical entre 1 tasa a la vez -->
+    <AdapterViewFlipper
+        android:id="@+id/widget_flipper"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginTop="6dp"
-        android:layout_weight="1"
-        android:gravity="center_vertical"
-        android:orientation="vertical">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="BCV"
-                android:textColor="#94949E"
-                android:textSize="11sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tv_c_usd"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="monospace"
-                android:text="--"
-                android:textColor="#F5F5F7"
-                android:textSize="15sp"
-                android:textStyle="bold" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="5dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="USDT"
-                android:textColor="#10B981"
-                android:textSize="11sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tv_c_usdt"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="monospace"
-                android:text="--"
-                android:textColor="#F5F5F7"
-                android:textSize="15sp"
-                android:textStyle="bold" />
-        </LinearLayout>
-    </LinearLayout>
-
-    <TextView
-        android:id="@+id/tv_c_meta"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
-        android:fontFamily="monospace"
-        android:maxLines="1"
-        android:text="Toca ⟳"
-        android:textColor="#5D5D66"
-        android:textSize="9sp" />
+        android:layout_weight="1"
+        android:autoStart="false"
+        android:loopViews="true" />
 </LinearLayout>
