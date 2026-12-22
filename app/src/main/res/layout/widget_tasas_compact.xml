@@ -1,60 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_compact_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/bg_widget_card"
-    android:orientation="vertical"
-    android:padding="13dp">
+    android:background="@android:color/transparent"
+    android:padding="2dp">
 
-    <!-- Cabecera Liquid Glass 2x2 -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
-
-        <TextView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:letterSpacing="0.14"
-            android:text="VEX"
-            android:textColor="#E2E8F0"
-            android:textSize="10sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/btn_compact_next"
-            android:layout_width="22dp"
-            android:layout_height="22dp"
-            android:layout_marginEnd="6dp"
-            android:background="@drawable/bg_widget_refresh"
-            android:gravity="center"
-            android:text="›"
-            android:textColor="#6EE7B7"
-            android:textSize="14sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/btn_compact_refresh"
-            android:layout_width="22dp"
-            android:layout_height="22dp"
-            android:background="@drawable/bg_widget_refresh"
-            android:gravity="center"
-            android:text="⟳"
-            android:textColor="#F8FAFC"
-            android:textSize="12sp"
-            android:textStyle="bold" />
-    </LinearLayout>
-
-    <!-- Flipper nativo con swipe vertical entre 1 tasa a la vez -->
-    <AdapterViewFlipper
+    <!-- Mazo 3D nativo de tarjetas Liquid Glass apiladas (swipe vertical) -->
+    <StackView
         android:id="@+id/widget_flipper"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_marginTop="4dp"
-        android:layout_weight="1"
-        android:autoStart="false"
+        android:layout_height="match_parent"
         android:loopViews="true" />
-</LinearLayout>
+</FrameLayout>

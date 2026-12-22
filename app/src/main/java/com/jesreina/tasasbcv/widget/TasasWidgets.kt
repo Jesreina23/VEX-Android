@@ -17,12 +17,18 @@ import com.jesreina.tasasbcv.sync.SyncScheduler
 
 object WidgetUpdater {
     const val ACTION_REFRESH_WIDGET = "com.jesreina.tasasbcv.ACTION_REFRESH_WIDGET"
-    const val ACTION_NEXT_CARD = "com.jesreina.tasasbcv.ACTION_NEXT_CARD"
+    const val ACTION_STACK_CLICK = "com.jesreina.tasasbcv.ACTION_STACK_CLICK"
+
+    const val EXTRA_CARD_ACTION = "card_action"
+    const val CARD_ACTION_OPEN = "open"
+    const val CARD_ACTION_NEXT = "next"
+    const val CARD_ACTION_REFRESH = "refresh"
 
     private const val COLOR_UP = 0xFF6EE7B7.toInt()
     private const val COLOR_DOWN = 0xFFF87171.toInt()
     private const val COLOR_FLAT = 0xFFCBD5E1.toInt()
 
+    @Suppress("DEPRECATION")
     fun updateAll(context: Context) {
         val mgr = AppWidgetManager.getInstance(context)
         val snapshot = TasasRepository.loadCached(context)
@@ -53,13 +59,15 @@ object WidgetUpdater {
         )
     }
 
-    private fun openAppTemplateIntent(context: Context): PendingIntent {
-        val intent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+    private fun stackClickTemplateIntent(context: Context, appWidgetId: Int): PendingIntent {
+        val intent = Intent(context, TasasCompactWidgetProvider::class.java).apply {
+            action = ACTION_STACK_CLICK
+            putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+            data = Uri.parse("vex://stackclick/$appWidgetId")
         }
-        return PendingIntent.getActivity(
+        return PendingIntent.getBroadcast(
             context,
-            1002,
+            3000 + appWidgetId,
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
         )
@@ -72,20 +80,6 @@ object WidgetUpdater {
         return PendingIntent.getBroadcast(
             context,
             cls.name.hashCode(),
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-    }
-
-    private fun nextCardIntent(context: Context, appWidgetId: Int): PendingIntent {
-        val intent = Intent(context, TasasCompactWidgetProvider::class.java).apply {
-            action = ACTION_NEXT_CARD
-            putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
-            data = Uri.parse("vex://next/$appWidgetId")
-        }
-        return PendingIntent.getBroadcast(
-            context,
-            2000 + appWidgetId,
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
@@ -137,24 +131,15 @@ object WidgetUpdater {
         return rv
     }
 
+    @Suppress("DEPRECATION")
     fun buildCompactViews(context: Context, appWidgetId: Int): RemoteViews {
         val rv = RemoteViews(context.packageName, R.layout.widget_tasas_compact)
-        rv.setOnClickPendingIntent(R.id.widget_compact_root, openAppIntent(context))
-        rv.setOnClickPendingIntent(
-            R.id.btn_compact_refresh,
-            refreshIntent(context, TasasCompactWidgetProvider::class.java)
-        )
-        rv.setOnClickPendingIntent(
-            R.id.btn_compact_next,
-            nextCardIntent(context, appWidgetId)
-        )
-
         val svcIntent = Intent(context, TasasFlipperService::class.java).apply {
             putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
-            data = Uri.parse("vex://flipper/$appWidgetId")
+            data = Uri.parse("vex://stack/$appWidgetId")
         }
         rv.setRemoteAdapter(R.id.widget_flipper, svcIntent)
-        rv.setPendingIntentTemplate(R.id.widget_flipper, openAppTemplateIntent(context))
+        rv.setPendingIntentTemplate(R.id.widget_flipper, stackClickTemplateIntent(context, appWidgetId))
         return rv
     }
 }
@@ -185,21 +170,35 @@ class TasasCompactWidgetProvider : AppWidgetProvider() {
         }
     }
 
+    @Suppress("DEPRECATION")
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
         when (intent.action) {
             WidgetUpdater.ACTION_REFRESH_WIDGET -> {
                 SyncScheduler.triggerImmediateRefresh(context)
             }
-            WidgetUpdater.ACTION_NEXT_CARD -> {
+            WidgetUpdater.ACTION_STACK_CLICK -> {
                 val id = intent.getIntExtra(
                     AppWidgetManager.EXTRA_APPWIDGET_ID,
                     AppWidgetManager.INVALID_APPWIDGET_ID
                 )
-                if (id != AppWidgetManager.INVALID_APPWIDGET_ID) {
-                    val rv = RemoteViews(context.packageName, R.layout.widget_tasas_compact)
-                    rv.showNext(R.id.widget_flipper)
-                    AppWidgetManager.getInstance(context).partiallyUpdateAppWidget(id, rv)
+                when (intent.getStringExtra(WidgetUpdater.EXTRA_CARD_ACTION)) {
+                    WidgetUpdater.CARD_ACTION_REFRESH -> {
+                        SyncScheduler.triggerImmediateRefresh(context)
+                    }
+                    WidgetUpdater.CARD_ACTION_NEXT -> {
+                        if (id != AppWidgetManager.INVALID_APPWIDGET_ID) {
+                            val rv = RemoteViews(context.packageName, R.layout.widget_tasas_compact)
+                            rv.showNext(R.id.widget_flipper)
+                            AppWidgetManager.getInstance(context).partiallyUpdateAppWidget(id, rv)
+                        }
+                    }
+                    else -> {
+                        val open = Intent(context, MainActivity::class.java).apply {
+                            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                        }
+                        context.startActivity(open)
+                    }
                 }
             }
         }

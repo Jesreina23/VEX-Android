@@ -128,9 +128,19 @@ private class TasasFlipperFactory(
         rv.setTextViewText(R.id.tv_flip_dots, item.dots)
         rv.setTextViewText(R.id.tv_flip_time, item.time)
 
-        // Al tocar la tarjeta se abre VEX (via template intent)
-        val fillIn = Intent()
-        rv.setOnClickFillInIntent(R.id.flip_item_root, fillIn)
+        // Acciones por zona dentro de cada tarjeta del StackView 3D
+        rv.setOnClickFillInIntent(
+            R.id.flip_item_root,
+            Intent().putExtra(WidgetUpdater.EXTRA_CARD_ACTION, WidgetUpdater.CARD_ACTION_OPEN)
+        )
+        rv.setOnClickFillInIntent(
+            R.id.btn_card_next,
+            Intent().putExtra(WidgetUpdater.EXTRA_CARD_ACTION, WidgetUpdater.CARD_ACTION_NEXT)
+        )
+        rv.setOnClickFillInIntent(
+            R.id.btn_card_refresh,
+            Intent().putExtra(WidgetUpdater.EXTRA_CARD_ACTION, WidgetUpdater.CARD_ACTION_REFRESH)
+        )
         return rv
     }
 

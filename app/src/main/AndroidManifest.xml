@@ -46,7 +46,7 @@
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="com.jesreina.tasasbcv.ACTION_REFRESH_WIDGET" />
-                <action android:name="com.jesreina.tasasbcv.ACTION_NEXT_CARD" />
+                <action android:name="com.jesreina.tasasbcv.ACTION_STACK_CLICK" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
