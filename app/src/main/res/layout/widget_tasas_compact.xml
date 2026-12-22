@@ -52,7 +52,7 @@
                 android:layout_weight="1"
                 android:letterSpacing="0.09"
                 android:maxLines="1"
-                android:text="USD BCV"
+                android:text="BCV"
                 android:textColor="#6EE7B7"
                 android:textSize="10sp"
                 android:textStyle="bold" />
@@ -126,7 +126,7 @@
                 android:layout_weight="1"
                 android:gravity="center"
                 android:letterSpacing="0.22"
-                android:text="●○○○"
+                android:text="●○○"
                 android:textColor="#6EE7B7"
                 android:textSize="9sp" />
 

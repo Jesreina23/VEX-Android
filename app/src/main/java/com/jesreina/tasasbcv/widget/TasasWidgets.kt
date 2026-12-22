@@ -7,6 +7,8 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Bundle
+import android.util.TypedValue
 import android.widget.RemoteViews
 import com.jesreina.tasasbcv.MainActivity
 import com.jesreina.tasasbcv.R
@@ -21,16 +23,17 @@ object WidgetUpdater {
     const val ACTION_DECK_PREV = "com.jesreina.tasasbcv.ACTION_DECK_PREV"
 
     private const val PREFS_WIDGET = "vex_widget_deck_prefs"
-    private const val TOTAL_CARDS = 4
+    private const val TOTAL_CARDS = 3 // 0 = BCV, 1 = EUR BCV, 2 = USDT P2P
 
     private const val COLOR_UP = 0xFF6EE7B7.toInt()
     private const val COLOR_DOWN = 0xFFF87171.toInt()
     private const val COLOR_FLAT = 0xFFCBD5E1.toInt()
 
-    fun getCardIndex(context: Context, appWidgetId: Int): Int =
-        context.getSharedPreferences(PREFS_WIDGET, Context.MODE_PRIVATE)
+    fun getCardIndex(context: Context, appWidgetId: Int): Int {
+        val raw = context.getSharedPreferences(PREFS_WIDGET, Context.MODE_PRIVATE)
             .getInt("card_$appWidgetId", 0)
-            .coerceIn(0, TOTAL_CARDS - 1)
+        return ((raw % TOTAL_CARDS) + TOTAL_CARDS) % TOTAL_CARDS
+    }
 
     fun stepCardIndex(context: Context, appWidgetId: Int, delta: Int): Int {
         val cur = getCardIndex(context, appWidgetId)
@@ -55,19 +58,29 @@ object WidgetUpdater {
 
         val fullIds = mgr.getAppWidgetIds(ComponentName(context, TasasFullWidgetProvider::class.java))
         for (id in fullIds) {
-            mgr.updateAppWidget(id, buildFullViews(context, snapshot))
+            val opts = mgr.getAppWidgetOptions(id)
+            mgr.updateAppWidget(id, buildFullViews(context, snapshot, opts))
         }
 
         val compactIds = mgr.getAppWidgetIds(ComponentName(context, TasasCompactWidgetProvider::class.java))
         for (id in compactIds) {
-            mgr.updateAppWidget(id, buildCompactViews(context, id, snapshot))
+            val opts = mgr.getAppWidgetOptions(id)
+            mgr.updateAppWidget(id, buildCompactViews(context, id, snapshot, opts))
         }
     }
 
-    fun updateSingleCompact(context: Context, appWidgetId: Int) {
+    fun updateSingleFull(context: Context, appWidgetId: Int, options: Bundle? = null) {
         val mgr = AppWidgetManager.getInstance(context)
         val snapshot = TasasRepository.loadCached(context)
-        mgr.updateAppWidget(appWidgetId, buildCompactViews(context, appWidgetId, snapshot))
+        val opts = options ?: mgr.getAppWidgetOptions(appWidgetId)
+        mgr.updateAppWidget(appWidgetId, buildFullViews(context, snapshot, opts))
+    }
+
+    fun updateSingleCompact(context: Context, appWidgetId: Int, options: Bundle? = null) {
+        val mgr = AppWidgetManager.getInstance(context)
+        val snapshot = TasasRepository.loadCached(context)
+        val opts = options ?: mgr.getAppWidgetOptions(appWidgetId)
+        mgr.updateAppWidget(appWidgetId, buildCompactViews(context, appWidgetId, snapshot, opts))
     }
 
     private fun openAppIntent(context: Context): PendingIntent {
@@ -114,13 +127,24 @@ object WidgetUpdater {
         else -> COLOR_FLAT
     }
 
-    fun buildFullViews(context: Context, s: TasasSnapshot?): RemoteViews {
+    fun buildFullViews(context: Context, s: TasasSnapshot?, options: Bundle? = null): RemoteViews {
         val rv = RemoteViews(context.packageName, R.layout.widget_tasas_full)
         rv.setOnClickPendingIntent(R.id.widget_root, openAppIntent(context))
         rv.setOnClickPendingIntent(
             R.id.btn_widget_refresh,
             refreshIntent(context, TasasFullWidgetProvider::class.java)
         )
+
+        // Escala tipografica responsiva si el usuario agranda el widget 4x2 -> 4x3+
+        val minH = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 120) ?: 120
+        val valSp = when {
+            minH >= 190 -> 19f
+            minH >= 150 -> 17f
+            else -> 15f
+        }
+        rv.setTextViewTextSize(R.id.tv_usd_val, TypedValue.COMPLEX_UNIT_SP, valSp)
+        rv.setTextViewTextSize(R.id.tv_eur_val, TypedValue.COMPLEX_UNIT_SP, valSp)
+        rv.setTextViewTextSize(R.id.tv_usdt_val, TypedValue.COMPLEX_UNIT_SP, valSp)
 
         if (s == null || !s.hasAnyRate()) {
             rv.setTextViewText(R.id.tv_usd_val, "--")
@@ -154,11 +178,36 @@ object WidgetUpdater {
         return rv
     }
 
-    fun buildCompactViews(context: Context, appWidgetId: Int, s: TasasSnapshot?): RemoteViews {
-        val rv = RemoteViews(context.packageName, R.layout.widget_tasas_compact)
+    fun buildCompactViews(
+        context: Context,
+        appWidgetId: Int,
+        s: TasasSnapshot?,
+        options: Bundle? = null
+    ): RemoteViews {
+        val minW = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 150) ?: 150
+        val minH = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 120) ?: 120
+
+        // Si el usuario lo aplana a una barra horizontal (ej. 4x1 o 3x1), usamos el layout en fila
+        val useRowLayout = minH in 1..95 && minW >= 180
+        val layoutRes = if (useRowLayout) R.layout.widget_tasas_compact_row else R.layout.widget_tasas_compact
+        val rv = RemoteViews(context.packageName, layoutRes)
+
+        // Ajuste dinamico de tipografia segun el tamaño al que lo redimensione el usuario
+        val (labelSp, valueSp, subSp, dotsSp) = when {
+            useRowLayout -> arrayOf(10f, 22f, 10f, 9f)
+            minW >= 250 && minH >= 175 -> arrayOf(13f, 38f, 14f, 11f)
+            minW >= 220 && minH >= 110 -> arrayOf(12f, 32f, 12f, 10f)
+            minH >= 175 -> arrayOf(11f, 28f, 12f, 10f)
+            minW < 135 -> arrayOf(9f, 19f, 9f, 8f)
+            else -> arrayOf(10f, 23f, 10f, 9f)
+        }
+        rv.setTextViewTextSize(R.id.tv_deck_label, TypedValue.COMPLEX_UNIT_SP, labelSp)
+        rv.setTextViewTextSize(R.id.tv_deck_value, TypedValue.COMPLEX_UNIT_SP, valueSp)
+        rv.setTextViewTextSize(R.id.tv_deck_sub, TypedValue.COMPLEX_UNIT_SP, subSp)
+        rv.setTextViewTextSize(R.id.tv_deck_dots, TypedValue.COMPLEX_UNIT_SP, dotsSp)
+
         val idx = getCardIndex(context, appWidgetId)
 
-        // Click targets explicitos (100% compatibles con Android 15 / POCO Launcher)
         val nextPi = deckNavIntent(context, appWidgetId, ACTION_DECK_NEXT, 4000)
         val prevPi = deckNavIntent(context, appWidgetId, ACTION_DECK_PREV, 6000)
 
@@ -187,40 +236,29 @@ object WidgetUpdater {
 
         val rawTime = TasasRepository.formatUpdatedCompact(s.updatedAt)
         val shortTime = rawTime.substringAfter("· ", rawTime)
+        val showFullTime = minW >= 220
 
         when (idx) {
             0 -> {
-                rv.setTextViewText(R.id.tv_deck_label, "USD BCV · $shortTime")
+                rv.setTextViewText(R.id.tv_deck_label, if (showFullTime) "BCV · $rawTime" else "BCV · $shortTime")
                 rv.setTextColor(R.id.tv_deck_label, COLOR_UP)
                 rv.setTextViewText(R.id.tv_deck_value, TasasRepository.formatBs(s.dolarBcv))
                 rv.setTextViewText(R.id.tv_deck_sub, "Bs. · ${TasasRepository.formatTrendPill(s.trendUsd)}")
                 rv.setTextColor(R.id.tv_deck_sub, trendColor(s.trendUsd))
             }
             1 -> {
-                rv.setTextViewText(R.id.tv_deck_label, "EUR BCV · $shortTime")
+                rv.setTextViewText(R.id.tv_deck_label, if (showFullTime) "EUR BCV · $rawTime" else "EUR BCV · $shortTime")
                 rv.setTextColor(R.id.tv_deck_label, COLOR_FLAT)
                 rv.setTextViewText(R.id.tv_deck_value, TasasRepository.formatBs(s.euroBcv))
                 rv.setTextViewText(R.id.tv_deck_sub, "Bs. · ${TasasRepository.formatTrendPill(s.trendEur)}")
                 rv.setTextColor(R.id.tv_deck_sub, trendColor(s.trendEur))
             }
-            2 -> {
-                rv.setTextViewText(R.id.tv_deck_label, "USDT P2P · $shortTime")
+            else -> {
+                rv.setTextViewText(R.id.tv_deck_label, if (showFullTime) "USDT P2P · $rawTime" else "USDT P2P · $shortTime")
                 rv.setTextColor(R.id.tv_deck_label, COLOR_UP)
                 rv.setTextViewText(R.id.tv_deck_value, TasasRepository.formatBs(s.usdtBinance))
                 rv.setTextViewText(R.id.tv_deck_sub, "Bs. · ${TasasRepository.formatTrendPill(s.trendUsdt)}")
                 rv.setTextColor(R.id.tv_deck_sub, trendColor(s.trendUsdt))
-            }
-            else -> {
-                val diffBs = if (s.dolarBcv != null && s.usdtBinance != null) {
-                    "Bs. ${TasasRepository.formatBs(s.usdtBinance - s.dolarBcv)}"
-                } else {
-                    "USDT vs BCV"
-                }
-                rv.setTextViewText(R.id.tv_deck_label, "BRECHA · $shortTime")
-                rv.setTextColor(R.id.tv_deck_label, COLOR_UP)
-                rv.setTextViewText(R.id.tv_deck_value, TasasRepository.formatPct(s.brechaUsdPct, 2))
-                rv.setTextViewText(R.id.tv_deck_sub, diffBs)
-                rv.setTextColor(R.id.tv_deck_sub, COLOR_FLAT)
             }
         }
         return rv
@@ -234,6 +272,16 @@ class TasasFullWidgetProvider : AppWidgetProvider() {
         if (TasasRepository.loadCached(context) == null) {
             SyncScheduler.triggerImmediateRefresh(context)
         }
+    }
+
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: Bundle
+    ) {
+        super.onAppWidgetOptionsChanged(context, appWidgetManager, appWidgetId, newOptions)
+        WidgetUpdater.updateSingleFull(context, appWidgetId, newOptions)
     }
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -251,6 +299,16 @@ class TasasCompactWidgetProvider : AppWidgetProvider() {
         if (TasasRepository.loadCached(context) == null) {
             SyncScheduler.triggerImmediateRefresh(context)
         }
+    }
+
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: Bundle
+    ) {
+        super.onAppWidgetOptionsChanged(context, appWidgetManager, appWidgetId, newOptions)
+        WidgetUpdater.updateSingleCompact(context, appWidgetId, newOptions)
     }
 
     override fun onDeleted(context: Context, appWidgetIds: IntArray) {

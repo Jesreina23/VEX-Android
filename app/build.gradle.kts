@@ -21,8 +21,8 @@ android {
         applicationId = "com.jesreina.tasasbcv"
         minSdk = 26
         targetSdk = 35
-        versionCode = 9
-        versionName = "3.2.2"
+        versionCode = 10
+        versionName = "3.2.3"
 
         buildConfigField(
             "String",
