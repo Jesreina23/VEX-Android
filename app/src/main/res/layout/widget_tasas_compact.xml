@@ -4,41 +4,30 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@android:color/transparent"
-    android:padding="2dp">
+    android:padding="1dp">
 
-    <!-- Tarjeta trasera 2 (perspectiva 3D apilada Liquid Glass) -->
+    <!-- Tarjeta trasera sutil (efecto pila 3D sin robar espacio en 2x2) -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_marginHorizontal="12dp"
-        android:layout_marginBottom="12dp"
-        android:alpha="0.42"
-        android:background="@drawable/bg_widget_card"
-        android:orientation="vertical" />
-
-    <!-- Tarjeta trasera 1 (perspectiva 3D apilada Liquid Glass) -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:layout_marginHorizontal="6dp"
-        android:layout_marginTop="4dp"
+        android:layout_marginHorizontal="8dp"
         android:layout_marginBottom="6dp"
-        android:alpha="0.70"
+        android:alpha="0.55"
         android:background="@drawable/bg_widget_card"
         android:orientation="vertical" />
 
-    <!-- Tarjeta frontal Liquid Glass adaptable y centrada -->
+    <!-- Tarjeta frontal Liquid Glass limpia y centrada -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="5dp"
         android:background="@drawable/bg_widget_card"
         android:orientation="vertical"
-        android:paddingHorizontal="11dp"
-        android:paddingTop="9dp"
-        android:paddingBottom="8dp">
+        android:paddingHorizontal="10dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="7dp">
 
-        <!-- Cabecera: etiqueta de moneda + hora + refrescar -->
+        <!-- Cabecera corta: moneda + boton refrescar -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -50,9 +39,11 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:letterSpacing="0.09"
+                android:ellipsize="end"
+                android:letterSpacing="0.08"
                 android:maxLines="1"
-                android:text="BCV · 5:30 p. m."
+                android:singleLine="true"
+                android:text="BCV"
                 android:textColor="#6EE7B7"
                 android:textSize="11sp"
                 android:textStyle="bold" />
@@ -69,46 +60,45 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- Cuerpo central auto-escalable (ocupa todo el centro y crece al estirar el widget) -->
+        <!-- Centro: precio grande y limpio (sin autoSize en 0dp para 100% compatibilidad HyperOS) -->
         <LinearLayout
             android:id="@+id/btn_deck_open"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
             android:gravity="center"
-            android:orientation="vertical"
-            android:paddingVertical="2dp">
+            android:orientation="vertical">
 
             <TextView
                 android:id="@+id/tv_deck_value"
-                android:layout_width="match_parent"
-                android:layout_height="0dp"
-                android:layout_weight="1"
-                android:autoSizeMaxTextSize="52sp"
-                android:autoSizeMinTextSize="16sp"
-                android:autoSizeStepGranularity="1sp"
-                android:autoSizeTextType="uniform"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
                 android:fontFamily="monospace"
                 android:gravity="center"
                 android:maxLines="1"
+                android:singleLine="true"
                 android:text="948,97"
                 android:textColor="#FFFFFF"
+                android:textSize="21sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tv_deck_sub"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="1dp"
-                android:fontFamily="monospace"
+                android:layout_marginTop="2dp"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-medium"
                 android:gravity="center"
                 android:maxLines="1"
-                android:text="Bs. · +0,50"
+                android:singleLine="true"
+                android:text="+0,50 · 5:30pm"
                 android:textColor="#6EE7B7"
-                android:textSize="11sp" />
+                android:textSize="9.5sp" />
         </LinearLayout>
 
-        <!-- Controles tactiles: ‹  ●○○  › -->
+        <!-- Controles inferiores: ‹  ●○○  › -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -117,35 +107,35 @@
 
             <TextView
                 android:id="@+id/btn_deck_prev"
-                android:layout_width="26dp"
-                android:layout_height="22dp"
+                android:layout_width="24dp"
+                android:layout_height="20dp"
                 android:background="@drawable/bg_widget_refresh"
                 android:gravity="center"
                 android:text="‹"
                 android:textColor="#E2E8F0"
-                android:textSize="14sp"
+                android:textSize="13sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tv_deck_dots"
                 android:layout_width="0dp"
-                android:layout_height="22dp"
+                android:layout_height="20dp"
                 android:layout_weight="1"
                 android:gravity="center"
                 android:letterSpacing="0.22"
                 android:text="●○○"
                 android:textColor="#6EE7B7"
-                android:textSize="9sp" />
+                android:textSize="8sp" />
 
             <TextView
                 android:id="@+id/btn_deck_next"
-                android:layout_width="26dp"
-                android:layout_height="22dp"
+                android:layout_width="24dp"
+                android:layout_height="20dp"
                 android:background="@drawable/bg_widget_refresh"
                 android:gravity="center"
                 android:text="›"
                 android:textColor="#6EE7B7"
-                android:textSize="14sp"
+                android:textSize="13sp"
                 android:textStyle="bold" />
         </LinearLayout>
     </LinearLayout>

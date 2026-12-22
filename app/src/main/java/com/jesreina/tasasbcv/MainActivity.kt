@@ -297,6 +297,7 @@ private fun TasasVexRoot(
     }
 
     LaunchedEffect(Unit) {
+        WidgetUpdater.updateAll(context)
         refreshNow()
         updateInfo = AppUpdater.checkForUpdate()
     }
