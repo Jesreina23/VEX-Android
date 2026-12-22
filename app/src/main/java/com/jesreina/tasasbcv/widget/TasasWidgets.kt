@@ -81,13 +81,42 @@ object WidgetUpdater {
         mgr.updateAppWidget(appWidgetId, buildCompactViews(context, appWidgetId, snapshot, opts))
     }
 
+    /**
+     * Cambia la tarjeta del mazo 2x2 usando partiallyUpdateAppWidget para que
+     * ViewFlipper reproduzca la animacion de cambio de tarjeta sin recrear el widget.
+     */
+    fun flipCompactCard(context: Context, appWidgetId: Int, delta: Int) {
+        val nextIdx = stepCardIndex(context, appWidgetId, delta)
+        val mgr = AppWidgetManager.getInstance(context)
+        val partialRv = RemoteViews(context.packageName, R.layout.widget_tasas_compact)
+        partialRv.setInt(R.id.deck_flipper, "setDisplayedChild", nextIdx)
+        mgr.partiallyUpdateAppWidget(appWidgetId, partialRv)
+    }
+
     private fun openAppIntent(context: Context): PendingIntent {
         val intent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            putExtra(MainActivity.EXTRA_OPEN_TAB, 0)
+            data = Uri.parse("vex://open/home")
         }
         return PendingIntent.getActivity(
             context,
             1001,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+
+    private fun openCalcIntent(context: Context, currencyCode: String, reqCode: Int): PendingIntent {
+        val intent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            putExtra(MainActivity.EXTRA_OPEN_TAB, 2)
+            putExtra(MainActivity.EXTRA_CALC_CURRENCY, currencyCode)
+            data = Uri.parse("vex://open/calc/$currencyCode/$reqCode")
+        }
+        return PendingIntent.getActivity(
+            context,
+            reqCode,
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
@@ -128,6 +157,9 @@ object WidgetUpdater {
     fun buildFullViews(context: Context, s: TasasSnapshot?): RemoteViews {
         val rv = RemoteViews(context.packageName, R.layout.widget_tasas_full)
         rv.setOnClickPendingIntent(R.id.widget_root, openAppIntent(context))
+        rv.setOnClickPendingIntent(R.id.tile_bcv, openCalcIntent(context, "USD", 2001))
+        rv.setOnClickPendingIntent(R.id.tile_eur, openCalcIntent(context, "EUR", 2002))
+        rv.setOnClickPendingIntent(R.id.tile_usdt, openCalcIntent(context, "USDT", 2003))
         rv.setOnClickPendingIntent(
             R.id.btn_widget_refresh,
             refreshIntent(context, TasasFullWidgetProvider::class.java)
@@ -166,8 +198,8 @@ object WidgetUpdater {
     }
 
     /**
-     * Layout unico, 100% estable en POCO Launcher (sin SizeF ni autoSize en 0dp):
-     * escala explicitamente la tipografia segun el ancho/alto real al redimensionar.
+     * Mazo 2x2 animado con ViewFlipper (3 tarjetas independientes: BCV, EUR BCV, USDT P2P).
+     * Cada tarjeta abre la Calculadora de VEX directamente en su divisa correspondiente.
      */
     fun buildCompactViews(
         context: Context,
@@ -195,33 +227,46 @@ object WidgetUpdater {
             w >= 205 -> Triple(12.5f, 27f, 10.5f)
             else -> Triple(11f, 21f, 9.5f)
         }
-        rv.setTextViewTextSize(R.id.tv_deck_label, TypedValue.COMPLEX_UNIT_SP, labelSp)
-        rv.setTextViewTextSize(R.id.tv_deck_value, TypedValue.COMPLEX_UNIT_SP, valueSp)
-        rv.setTextViewTextSize(R.id.tv_deck_sub, TypedValue.COMPLEX_UNIT_SP, subSp)
 
         val nextPi = deckNavIntent(context, appWidgetId, ACTION_DECK_NEXT, 4000)
         val prevPi = deckNavIntent(context, appWidgetId, ACTION_DECK_PREV, 6000)
+        val refreshPi = refreshIntent(context, TasasCompactWidgetProvider::class.java)
 
-        rv.setOnClickPendingIntent(R.id.btn_deck_open, openAppIntent(context))
-        rv.setOnClickPendingIntent(R.id.btn_deck_next, nextPi)
-        rv.setOnClickPendingIntent(R.id.tv_deck_dots, nextPi)
-        rv.setOnClickPendingIntent(R.id.btn_deck_prev, prevPi)
-        rv.setOnClickPendingIntent(
-            R.id.btn_deck_refresh,
-            refreshIntent(context, TasasCompactWidgetProvider::class.java)
-        )
+        val labelIds = intArrayOf(R.id.tv_deck_label_0, R.id.tv_deck_label_1, R.id.tv_deck_label_2)
+        val valueIds = intArrayOf(R.id.tv_deck_value_0, R.id.tv_deck_value_1, R.id.tv_deck_value_2)
+        val subIds = intArrayOf(R.id.tv_deck_sub_0, R.id.tv_deck_sub_1, R.id.tv_deck_sub_2)
+        val openIds = intArrayOf(R.id.btn_deck_open_0, R.id.btn_deck_open_1, R.id.btn_deck_open_2)
+        val prevIds = intArrayOf(R.id.btn_deck_prev_0, R.id.btn_deck_prev_1, R.id.btn_deck_prev_2)
+        val nextIds = intArrayOf(R.id.btn_deck_next_0, R.id.btn_deck_next_1, R.id.btn_deck_next_2)
+        val dotIds = intArrayOf(R.id.tv_deck_dots_0, R.id.tv_deck_dots_1, R.id.tv_deck_dots_2)
+        val refreshIds = intArrayOf(R.id.btn_deck_refresh_0, R.id.btn_deck_refresh_1, R.id.btn_deck_refresh_2)
+        val currencies = arrayOf("USD", "EUR", "USDT")
 
-        val dots = buildString {
-            for (i in 0 until TOTAL_CARDS) append(if (i == idx) '●' else '○')
+        for (i in 0 until TOTAL_CARDS) {
+            rv.setTextViewTextSize(labelIds[i], TypedValue.COMPLEX_UNIT_SP, labelSp)
+            rv.setTextViewTextSize(valueIds[i], TypedValue.COMPLEX_UNIT_SP, valueSp)
+            rv.setTextViewTextSize(subIds[i], TypedValue.COMPLEX_UNIT_SP, subSp)
+
+            val openPi = openCalcIntent(context, currencies[i], 3000 + (appWidgetId * 10) + i)
+            rv.setOnClickPendingIntent(openIds[i], openPi)
+            rv.setOnClickPendingIntent(labelIds[i], openPi)
+            rv.setOnClickPendingIntent(prevIds[i], prevPi)
+            rv.setOnClickPendingIntent(nextIds[i], nextPi)
+            rv.setOnClickPendingIntent(dotIds[i], nextPi)
+            rv.setOnClickPendingIntent(refreshIds[i], refreshPi)
         }
-        rv.setTextViewText(R.id.tv_deck_dots, dots)
 
         if (s == null || !s.hasAnyRate()) {
-            rv.setTextViewText(R.id.tv_deck_label, "VEX")
-            rv.setTextColor(R.id.tv_deck_label, COLOR_UP)
-            rv.setTextViewText(R.id.tv_deck_value, "--")
-            rv.setTextViewText(R.id.tv_deck_sub, "Toca ⟳")
-            rv.setTextColor(R.id.tv_deck_sub, COLOR_FLAT)
+            val labels = arrayOf("BCV", "EUR BCV", "USDT P2P")
+            val labelColors = intArrayOf(COLOR_UP, COLOR_FLAT, COLOR_UP)
+            for (i in 0 until TOTAL_CARDS) {
+                rv.setTextViewText(labelIds[i], labels[i])
+                rv.setTextColor(labelIds[i], labelColors[i])
+                rv.setTextViewText(valueIds[i], "--")
+                rv.setTextViewText(subIds[i], "Toca ⟳")
+                rv.setTextColor(subIds[i], COLOR_FLAT)
+            }
+            rv.setInt(R.id.deck_flipper, "setDisplayedChild", idx)
             return rv
         }
 
@@ -232,29 +277,28 @@ object WidgetUpdater {
             .replace(" p.m.", "pm")
             .replace(" a.m.", "am")
 
-        when (idx) {
-            0 -> {
-                rv.setTextViewText(R.id.tv_deck_label, "BCV")
-                rv.setTextColor(R.id.tv_deck_label, COLOR_UP)
-                rv.setTextViewText(R.id.tv_deck_value, TasasRepository.formatBs(s.dolarBcv))
-                rv.setTextViewText(R.id.tv_deck_sub, "${TasasRepository.formatTrendPill(s.trendUsd)} · $shortTime")
-                rv.setTextColor(R.id.tv_deck_sub, trendColor(s.trendUsd))
-            }
-            1 -> {
-                rv.setTextViewText(R.id.tv_deck_label, "EUR BCV")
-                rv.setTextColor(R.id.tv_deck_label, COLOR_FLAT)
-                rv.setTextViewText(R.id.tv_deck_value, TasasRepository.formatBs(s.euroBcv))
-                rv.setTextViewText(R.id.tv_deck_sub, "${TasasRepository.formatTrendPill(s.trendEur)} · $shortTime")
-                rv.setTextColor(R.id.tv_deck_sub, trendColor(s.trendEur))
-            }
-            else -> {
-                rv.setTextViewText(R.id.tv_deck_label, "USDT P2P")
-                rv.setTextColor(R.id.tv_deck_label, COLOR_UP)
-                rv.setTextViewText(R.id.tv_deck_value, TasasRepository.formatBs(s.usdtBinance))
-                rv.setTextViewText(R.id.tv_deck_sub, "${TasasRepository.formatTrendPill(s.trendUsdt)} · $shortTime")
-                rv.setTextColor(R.id.tv_deck_sub, trendColor(s.trendUsdt))
-            }
-        }
+        // Card 0: BCV
+        rv.setTextViewText(R.id.tv_deck_label_0, "BCV")
+        rv.setTextColor(R.id.tv_deck_label_0, COLOR_UP)
+        rv.setTextViewText(R.id.tv_deck_value_0, TasasRepository.formatBs(s.dolarBcv))
+        rv.setTextViewText(R.id.tv_deck_sub_0, "${TasasRepository.formatTrendPill(s.trendUsd)} · $shortTime")
+        rv.setTextColor(R.id.tv_deck_sub_0, trendColor(s.trendUsd))
+
+        // Card 1: EUR BCV
+        rv.setTextViewText(R.id.tv_deck_label_1, "EUR BCV")
+        rv.setTextColor(R.id.tv_deck_label_1, COLOR_FLAT)
+        rv.setTextViewText(R.id.tv_deck_value_1, TasasRepository.formatBs(s.euroBcv))
+        rv.setTextViewText(R.id.tv_deck_sub_1, "${TasasRepository.formatTrendPill(s.trendEur)} · $shortTime")
+        rv.setTextColor(R.id.tv_deck_sub_1, trendColor(s.trendEur))
+
+        // Card 2: USDT P2P
+        rv.setTextViewText(R.id.tv_deck_label_2, "USDT P2P")
+        rv.setTextColor(R.id.tv_deck_label_2, COLOR_UP)
+        rv.setTextViewText(R.id.tv_deck_value_2, TasasRepository.formatBs(s.usdtBinance))
+        rv.setTextViewText(R.id.tv_deck_sub_2, "${TasasRepository.formatTrendPill(s.trendUsdt)} · $shortTime")
+        rv.setTextColor(R.id.tv_deck_sub_2, trendColor(s.trendUsdt))
+
+        rv.setInt(R.id.deck_flipper, "setDisplayedChild", idx)
         return rv
     }
 }
@@ -324,8 +368,7 @@ class TasasCompactWidgetProvider : AppWidgetProvider() {
                     AppWidgetManager.INVALID_APPWIDGET_ID
                 )
                 if (id != AppWidgetManager.INVALID_APPWIDGET_ID) {
-                    WidgetUpdater.stepCardIndex(context, id, +1)
-                    WidgetUpdater.updateSingleCompact(context, id)
+                    WidgetUpdater.flipCompactCard(context, id, +1)
                 }
             }
             WidgetUpdater.ACTION_DECK_PREV -> {
@@ -334,8 +377,7 @@ class TasasCompactWidgetProvider : AppWidgetProvider() {
                     AppWidgetManager.INVALID_APPWIDGET_ID
                 )
                 if (id != AppWidgetManager.INVALID_APPWIDGET_ID) {
-                    WidgetUpdater.stepCardIndex(context, id, -1)
-                    WidgetUpdater.updateSingleCompact(context, id)
+                    WidgetUpdater.flipCompactCard(context, id, -1)
                 }
             }
         }

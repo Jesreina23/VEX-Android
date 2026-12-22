@@ -12,131 +12,379 @@
         android:layout_height="match_parent"
         android:layout_marginHorizontal="8dp"
         android:layout_marginBottom="6dp"
-        android:alpha="0.55"
+        android:alpha="0.52"
         android:background="@drawable/bg_widget_card"
         android:orientation="vertical" />
 
-    <!-- Tarjeta frontal Liquid Glass limpia y centrada -->
-    <LinearLayout
+    <!-- Mazo animado de 3 tarjetas Liquid Glass (BCV, EUR BCV, USDT P2P) -->
+    <ViewFlipper
+        android:id="@+id/deck_flipper"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:layout_marginTop="5dp"
-        android:background="@drawable/bg_widget_card"
-        android:orientation="vertical"
-        android:paddingHorizontal="10dp"
-        android:paddingTop="8dp"
-        android:paddingBottom="7dp">
+        android:autoStart="false"
+        android:inAnimation="@anim/card_deck_in"
+        android:outAnimation="@anim/card_deck_out">
 
-        <!-- Cabecera corta: moneda + boton refrescar -->
+        <!-- TARJETA 0: BCV -->
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:layout_height="match_parent"
+            android:background="@drawable/bg_widget_card"
+            android:orientation="vertical"
+            android:paddingHorizontal="10dp"
+            android:paddingTop="8dp"
+            android:paddingBottom="7dp">
 
-            <TextView
-                android:id="@+id/tv_deck_label"
-                android:layout_width="0dp"
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:ellipsize="end"
-                android:letterSpacing="0.08"
-                android:maxLines="1"
-                android:singleLine="true"
-                android:text="BCV"
-                android:textColor="#6EE7B7"
-                android:textSize="11sp"
-                android:textStyle="bold" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
-            <TextView
-                android:id="@+id/btn_deck_refresh"
-                android:layout_width="22dp"
-                android:layout_height="22dp"
-                android:background="@drawable/bg_widget_refresh"
-                android:gravity="center"
-                android:text="⟳"
-                android:textColor="#F8FAFC"
-                android:textSize="11sp"
-                android:textStyle="bold" />
-        </LinearLayout>
+                <TextView
+                    android:id="@+id/tv_deck_label_0"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:letterSpacing="0.08"
+                    android:maxLines="1"
+                    android:singleLine="true"
+                    android:text="BCV"
+                    android:textColor="#6EE7B7"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
 
-        <!-- Centro: precio grande y limpio (sin autoSize en 0dp para 100% compatibilidad HyperOS) -->
-        <LinearLayout
-            android:id="@+id/btn_deck_open"
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:orientation="vertical">
+                <TextView
+                    android:id="@+id/btn_deck_refresh_0"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:background="@drawable/bg_widget_refresh"
+                    android:gravity="center"
+                    android:text="⟳"
+                    android:textColor="#F8FAFC"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
 
-            <TextView
-                android:id="@+id/tv_deck_value"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:fontFamily="monospace"
-                android:gravity="center"
-                android:maxLines="1"
-                android:singleLine="true"
-                android:text="948,97"
-                android:textColor="#FFFFFF"
-                android:textSize="21sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tv_deck_sub"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:ellipsize="end"
-                android:fontFamily="sans-serif-medium"
-                android:gravity="center"
-                android:maxLines="1"
-                android:singleLine="true"
-                android:text="+0,50 · 5:30pm"
-                android:textColor="#6EE7B7"
-                android:textSize="9.5sp" />
-        </LinearLayout>
-
-        <!-- Controles inferiores: ‹  ●○○  › -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <TextView
-                android:id="@+id/btn_deck_prev"
-                android:layout_width="24dp"
-                android:layout_height="20dp"
-                android:background="@drawable/bg_widget_refresh"
-                android:gravity="center"
-                android:text="‹"
-                android:textColor="#E2E8F0"
-                android:textSize="13sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tv_deck_dots"
-                android:layout_width="0dp"
-                android:layout_height="20dp"
+            <LinearLayout
+                android:id="@+id/btn_deck_open_0"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
                 android:layout_weight="1"
                 android:gravity="center"
-                android:letterSpacing="0.22"
-                android:text="●○○"
-                android:textColor="#6EE7B7"
-                android:textSize="8sp" />
+                android:orientation="vertical">
 
-            <TextView
-                android:id="@+id/btn_deck_next"
-                android:layout_width="24dp"
-                android:layout_height="20dp"
-                android:background="@drawable/bg_widget_refresh"
-                android:gravity="center"
-                android:text="›"
-                android:textColor="#6EE7B7"
-                android:textSize="13sp"
-                android:textStyle="bold" />
+                <TextView
+                    android:id="@+id/tv_deck_value_0"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:fontFamily="monospace"
+                    android:gravity="center"
+                    android:maxLines="1"
+                    android:singleLine="true"
+                    android:text="948,97"
+                    android:textColor="#FFFFFF"
+                    android:textSize="21sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tv_deck_sub_0"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:ellipsize="end"
+                    android:fontFamily="sans-serif-medium"
+                    android:gravity="center"
+                    android:maxLines="1"
+                    android:singleLine="true"
+                    android:text="+0,50 · 5:30pm"
+                    android:textColor="#6EE7B7"
+                    android:textSize="9.5sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/btn_deck_prev_0"
+                    android:layout_width="24dp"
+                    android:layout_height="20dp"
+                    android:background="@drawable/bg_widget_refresh"
+                    android:gravity="center"
+                    android:text="‹"
+                    android:textColor="#E2E8F0"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tv_deck_dots_0"
+                    android:layout_width="0dp"
+                    android:layout_height="20dp"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:letterSpacing="0.22"
+                    android:text="●○○"
+                    android:textColor="#6EE7B7"
+                    android:textSize="8sp" />
+
+                <TextView
+                    android:id="@+id/btn_deck_next_0"
+                    android:layout_width="24dp"
+                    android:layout_height="20dp"
+                    android:background="@drawable/bg_widget_refresh"
+                    android:gravity="center"
+                    android:text="›"
+                    android:textColor="#6EE7B7"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
         </LinearLayout>
-    </LinearLayout>
+
+        <!-- TARJETA 1: EUR BCV -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/bg_widget_card"
+            android:orientation="vertical"
+            android:paddingHorizontal="10dp"
+            android:paddingTop="8dp"
+            android:paddingBottom="7dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/tv_deck_label_1"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:letterSpacing="0.08"
+                    android:maxLines="1"
+                    android:singleLine="true"
+                    android:text="EUR BCV"
+                    android:textColor="#CBD5E1"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/btn_deck_refresh_1"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:background="@drawable/bg_widget_refresh"
+                    android:gravity="center"
+                    android:text="⟳"
+                    android:textColor="#F8FAFC"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/btn_deck_open_1"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tv_deck_value_1"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:fontFamily="monospace"
+                    android:gravity="center"
+                    android:maxLines="1"
+                    android:singleLine="true"
+                    android:text="1.015,76"
+                    android:textColor="#FFFFFF"
+                    android:textSize="21sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tv_deck_sub_1"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:ellipsize="end"
+                    android:fontFamily="sans-serif-medium"
+                    android:gravity="center"
+                    android:maxLines="1"
+                    android:singleLine="true"
+                    android:text="+0,56 · 5:30pm"
+                    android:textColor="#CBD5E1"
+                    android:textSize="9.5sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/btn_deck_prev_1"
+                    android:layout_width="24dp"
+                    android:layout_height="20dp"
+                    android:background="@drawable/bg_widget_refresh"
+                    android:gravity="center"
+                    android:text="‹"
+                    android:textColor="#E2E8F0"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tv_deck_dots_1"
+                    android:layout_width="0dp"
+                    android:layout_height="20dp"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:letterSpacing="0.22"
+                    android:text="○●○"
+                    android:textColor="#6EE7B7"
+                    android:textSize="8sp" />
+
+                <TextView
+                    android:id="@+id/btn_deck_next_1"
+                    android:layout_width="24dp"
+                    android:layout_height="20dp"
+                    android:background="@drawable/bg_widget_refresh"
+                    android:gravity="center"
+                    android:text="›"
+                    android:textColor="#6EE7B7"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- TARJETA 2: USDT P2P -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/bg_widget_card"
+            android:orientation="vertical"
+            android:paddingHorizontal="10dp"
+            android:paddingTop="8dp"
+            android:paddingBottom="7dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/tv_deck_label_2"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:letterSpacing="0.08"
+                    android:maxLines="1"
+                    android:singleLine="true"
+                    android:text="USDT P2P"
+                    android:textColor="#6EE7B7"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/btn_deck_refresh_2"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:background="@drawable/bg_widget_refresh"
+                    android:gravity="center"
+                    android:text="⟳"
+                    android:textColor="#F8FAFC"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/btn_deck_open_2"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tv_deck_value_2"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:fontFamily="monospace"
+                    android:gravity="center"
+                    android:maxLines="1"
+                    android:singleLine="true"
+                    android:text="1.089,00"
+                    android:textColor="#FFFFFF"
+                    android:textSize="21sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tv_deck_sub_2"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:ellipsize="end"
+                    android:fontFamily="sans-serif-medium"
+                    android:gravity="center"
+                    android:maxLines="1"
+                    android:singleLine="true"
+                    android:text="+1,00 · 5:30pm"
+                    android:textColor="#6EE7B7"
+                    android:textSize="9.5sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/btn_deck_prev_2"
+                    android:layout_width="24dp"
+                    android:layout_height="20dp"
+                    android:background="@drawable/bg_widget_refresh"
+                    android:gravity="center"
+                    android:text="‹"
+                    android:textColor="#E2E8F0"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tv_deck_dots_2"
+                    android:layout_width="0dp"
+                    android:layout_height="20dp"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:letterSpacing="0.22"
+                    android:text="○○●"
+                    android:textColor="#6EE7B7"
+                    android:textSize="8sp" />
+
+                <TextView
+                    android:id="@+id/btn_deck_next_2"
+                    android:layout_width="24dp"
+                    android:layout_height="20dp"
+                    android:background="@drawable/bg_widget_refresh"
+                    android:gravity="center"
+                    android:text="›"
+                    android:textColor="#6EE7B7"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </LinearLayout>
+
+    </ViewFlipper>
 </FrameLayout>

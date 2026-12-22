@@ -1,44 +1,58 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- 1. Base de vidrio ahumado translucido (62% opacidad) -->
+    <!-- 1. Base de cristal translucido estilo HyperOS Liquid Glass (~52% opacidad) -->
     <item>
         <shape android:shape="rectangle">
-            <solid android:color="#9E0B0E14" />
+            <solid android:color="#850A0E16" />
             <corners android:radius="24dp" />
         </shape>
     </item>
-    <!-- 2. Reflejo especular diagonal superior izquierdo (efecto Liquid Glass) -->
+    <!-- 2. Reflejo especular diagonal superior izquierdo mas luminoso -->
     <item>
         <shape android:shape="rectangle">
             <gradient
                 android:angle="315"
-                android:startColor="#34FFFFFF"
-                android:centerColor="#0AFFFFFF"
-                android:endColor="#04FFFFFF"
+                android:centerColor="#10FFFFFF"
+                android:endColor="#03FFFFFF"
+                android:startColor="#48FFFFFF"
                 android:type="linear" />
             <corners android:radius="24dp" />
         </shape>
     </item>
-    <!-- 3. Refraccion esmeralda muy sutil en el borde inferior -->
+    <!-- 3. Refraccion suave en el borde inferior (esmeralda + luz fria) -->
     <item>
         <shape android:shape="rectangle">
             <gradient
                 android:angle="90"
-                android:startColor="#1E10B981"
                 android:centerColor="#00000000"
                 android:endColor="#00000000"
+                android:startColor="#2410B981"
                 android:type="linear" />
             <corners android:radius="24dp" />
         </shape>
     </item>
-    <!-- 4. Borde luminoso fino de cristal -->
+    <!-- 4. Halo interno fino que refuerza el grosor del vidrio -->
+    <item
+        android:bottom="1dp"
+        android:left="1dp"
+        android:right="1dp"
+        android:top="1dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#00000000" />
+            <corners android:radius="23dp" />
+            <stroke
+                android:width="1dp"
+                android:color="#1CFFFFFF" />
+        </shape>
+    </item>
+    <!-- 5. Borde exterior especular nitido de cristal -->
     <item>
         <shape android:shape="rectangle">
             <solid android:color="#00000000" />
             <corners android:radius="24dp" />
             <stroke
                 android:width="1dp"
-                android:color="#47FFFFFF" />
+                android:color="#66FFFFFF" />
         </shape>
     </item>
 </layer-list>

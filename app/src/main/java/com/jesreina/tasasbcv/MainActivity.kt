@@ -3,6 +3,7 @@ package com.jesreina.tasasbcv
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -176,13 +177,46 @@ private val LightEditorialPalette = VexPalette(
     navBg = Color(0xFFF2F0EA)
 )
 
+private data class WidgetLaunchRequest(
+    val tab: Int,
+    val calcCurrency: String?,
+    val nonce: Long
+)
+
 class MainActivity : ComponentActivity() {
+    companion object {
+        const val EXTRA_OPEN_TAB = "extra_open_tab"
+        const val EXTRA_CALC_CURRENCY = "extra_calc_currency"
+    }
+
+    private val launchRequestState = mutableStateOf<WidgetLaunchRequest?>(null)
+
+    private fun handleLaunchIntent(intent: Intent?) {
+        val tab = intent?.getIntExtra(EXTRA_OPEN_TAB, -1) ?: -1
+        val cur = intent?.getStringExtra(EXTRA_CALC_CURRENCY)
+        if (tab in 0..2 || !cur.isNullOrBlank()) {
+            launchRequestState.value = WidgetLaunchRequest(
+                tab = if (tab in 0..2) tab else 2,
+                calcCurrency = cur,
+                nonce = System.nanoTime()
+            )
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleLaunchIntent(intent)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        handleLaunchIntent(intent)
         setContent {
             val context = LocalContext.current
             var isLight by remember { mutableStateOf(TasasRepository.isLightEditorial(context)) }
             val palette = if (isLight) LightEditorialPalette else DarkCarbonPalette
+            val launchRequest = launchRequestState.value
 
             SideEffect {
                 enableEdgeToEdge(
@@ -220,6 +254,7 @@ class MainActivity : ComponentActivity() {
             MaterialTheme(colorScheme = m3Scheme) {
                 TasasVexRoot(
                     palette = palette,
+                    launchRequest = launchRequest,
                     onToggleTheme = {
                         isLight = !isLight
                         TasasRepository.setLightEditorial(context, isLight)
@@ -233,6 +268,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun TasasVexRoot(
     palette: VexPalette,
+    launchRequest: WidgetLaunchRequest?,
     onToggleTheme: () -> Unit
 ) {
     val context = LocalContext.current
@@ -242,9 +278,26 @@ private fun TasasVexRoot(
     var selectedTab by remember { mutableIntStateOf(0) }
     var snapshot by remember { mutableStateOf(TasasRepository.loadCached(context)) }
     var historicalCalcOverride by remember { mutableStateOf<FechaHistoricaResult?>(null) }
+    var requestedCalcBase by remember { mutableStateOf<Pair<CalcBase, Long>?>(null) }
     var mercadoRefreshSignal by remember { mutableIntStateOf(0) }
     var isLoading by remember { mutableStateOf(false) }
     var errorMsg by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(launchRequest?.nonce) {
+        val req = launchRequest ?: return@LaunchedEffect
+        selectedTab = req.tab
+        val mapped = when (req.calcCurrency?.uppercase()) {
+            "BS" -> CalcBase.BS
+            "USD", "BCV" -> CalcBase.USD
+            "EUR" -> CalcBase.EUR
+            "USDT" -> CalcBase.USDT
+            else -> null
+        }
+        if (mapped != null) {
+            historicalCalcOverride = null
+            requestedCalcBase = mapped to req.nonce
+        }
+    }
 
     // Auto-actualizador in-app (GitHub Releases)
     var updateInfo by remember { mutableStateOf<AppUpdateInfo?>(null) }
@@ -504,6 +557,7 @@ private fun TasasVexRoot(
                     palette = palette,
                     snapshot = snapshot,
                     historicalOverride = historicalCalcOverride,
+                    requestedBase = requestedCalcBase,
                     onClearHistorical = { historicalCalcOverride = null },
                     context = context,
                     haptic = haptic
@@ -1173,13 +1227,18 @@ private fun CalculadoraEditorialTab(
     palette: VexPalette,
     snapshot: TasasSnapshot?,
     historicalOverride: FechaHistoricaResult?,
+    requestedBase: Pair<CalcBase, Long>?,
     onClearHistorical: () -> Unit,
     context: Context,
     haptic: HapticFeedback
 ) {
-    var base by remember { mutableStateOf(CalcBase.USD) }
+    var base by remember { mutableStateOf(requestedBase?.first ?: CalcBase.USD) }
     var inputText by remember { mutableStateOf("10") }
     var copiedKey by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(requestedBase?.second) {
+        requestedBase?.first?.let { base = it }
+    }
 
     LaunchedEffect(copiedKey) {
         if (copiedKey != null) {

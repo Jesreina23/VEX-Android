@@ -61,6 +61,7 @@
         android:orientation="horizontal">
 
         <LinearLayout
+            android:id="@+id/tile_bcv"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_marginEnd="4dp"
@@ -109,6 +110,7 @@
         </LinearLayout>
 
         <LinearLayout
+            android:id="@+id/tile_eur"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_marginHorizontal="2dp"
@@ -157,6 +159,7 @@
         </LinearLayout>
 
         <LinearLayout
+            android:id="@+id/tile_usdt"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_marginStart="4dp"
