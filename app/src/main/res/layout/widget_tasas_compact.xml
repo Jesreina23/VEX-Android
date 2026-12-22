@@ -6,10 +6,140 @@
     android:background="@android:color/transparent"
     android:padding="2dp">
 
-    <!-- Mazo 3D nativo de tarjetas Liquid Glass apiladas (swipe vertical) -->
-    <StackView
-        android:id="@+id/widget_flipper"
+    <!-- Tarjeta trasera 2 (perspectiva 3D apilada Liquid Glass) -->
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:loopViews="true" />
+        android:layout_marginHorizontal="14dp"
+        android:layout_marginBottom="16dp"
+        android:alpha="0.42"
+        android:background="@drawable/bg_widget_card"
+        android:orientation="vertical" />
+
+    <!-- Tarjeta trasera 1 (perspectiva 3D apilada Liquid Glass) -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_marginHorizontal="7dp"
+        android:layout_marginTop="6dp"
+        android:layout_marginBottom="8dp"
+        android:alpha="0.70"
+        android:background="@drawable/bg_widget_card"
+        android:orientation="vertical" />
+
+    <!-- Tarjeta frontal Liquid Glass interactiva -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/bg_widget_card"
+        android:orientation="vertical"
+        android:paddingHorizontal="13dp"
+        android:paddingTop="11dp"
+        android:paddingBottom="9dp">
+
+        <!-- Cabecera: etiqueta de moneda + hora + refrescar -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/tv_deck_label"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:letterSpacing="0.09"
+                android:maxLines="1"
+                android:text="USD BCV"
+                android:textColor="#6EE7B7"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/btn_deck_refresh"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:background="@drawable/bg_widget_refresh"
+                android:gravity="center"
+                android:text="⟳"
+                android:textColor="#F8FAFC"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Cuerpo central (tocar aqui abre VEX) -->
+        <LinearLayout
+            android:id="@+id/btn_deck_open"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center_vertical"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tv_deck_value"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="monospace"
+                android:maxLines="1"
+                android:text="948,46"
+                android:textColor="#FFFFFF"
+                android:textSize="23sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tv_deck_sub"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:fontFamily="monospace"
+                android:maxLines="1"
+                android:text="Bs. · +1,06"
+                android:textColor="#CBD5E1"
+                android:textSize="10sp" />
+        </LinearLayout>
+
+        <!-- Controles tactiles grandes y limpios: ‹  ●○○○  › -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/btn_deck_prev"
+                android:layout_width="28dp"
+                android:layout_height="24dp"
+                android:background="@drawable/bg_widget_refresh"
+                android:gravity="center"
+                android:text="‹"
+                android:textColor="#E2E8F0"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tv_deck_dots"
+                android:layout_width="0dp"
+                android:layout_height="24dp"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:letterSpacing="0.22"
+                android:text="●○○○"
+                android:textColor="#6EE7B7"
+                android:textSize="9sp" />
+
+            <TextView
+                android:id="@+id/btn_deck_next"
+                android:layout_width="28dp"
+                android:layout_height="24dp"
+                android:background="@drawable/bg_widget_refresh"
+                android:gravity="center"
+                android:text="›"
+                android:textColor="#6EE7B7"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </LinearLayout>
 </FrameLayout>

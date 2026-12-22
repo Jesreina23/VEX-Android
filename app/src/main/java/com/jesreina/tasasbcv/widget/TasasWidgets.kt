@@ -17,18 +17,38 @@ import com.jesreina.tasasbcv.sync.SyncScheduler
 
 object WidgetUpdater {
     const val ACTION_REFRESH_WIDGET = "com.jesreina.tasasbcv.ACTION_REFRESH_WIDGET"
-    const val ACTION_STACK_CLICK = "com.jesreina.tasasbcv.ACTION_STACK_CLICK"
+    const val ACTION_DECK_NEXT = "com.jesreina.tasasbcv.ACTION_DECK_NEXT"
+    const val ACTION_DECK_PREV = "com.jesreina.tasasbcv.ACTION_DECK_PREV"
 
-    const val EXTRA_CARD_ACTION = "card_action"
-    const val CARD_ACTION_OPEN = "open"
-    const val CARD_ACTION_NEXT = "next"
-    const val CARD_ACTION_REFRESH = "refresh"
+    private const val PREFS_WIDGET = "vex_widget_deck_prefs"
+    private const val TOTAL_CARDS = 4
 
     private const val COLOR_UP = 0xFF6EE7B7.toInt()
     private const val COLOR_DOWN = 0xFFF87171.toInt()
     private const val COLOR_FLAT = 0xFFCBD5E1.toInt()
 
-    @Suppress("DEPRECATION")
+    fun getCardIndex(context: Context, appWidgetId: Int): Int =
+        context.getSharedPreferences(PREFS_WIDGET, Context.MODE_PRIVATE)
+            .getInt("card_$appWidgetId", 0)
+            .coerceIn(0, TOTAL_CARDS - 1)
+
+    fun stepCardIndex(context: Context, appWidgetId: Int, delta: Int): Int {
+        val cur = getCardIndex(context, appWidgetId)
+        val next = (cur + delta + TOTAL_CARDS) % TOTAL_CARDS
+        context.getSharedPreferences(PREFS_WIDGET, Context.MODE_PRIVATE)
+            .edit()
+            .putInt("card_$appWidgetId", next)
+            .apply()
+        return next
+    }
+
+    fun clearCardIndex(context: Context, appWidgetId: Int) {
+        context.getSharedPreferences(PREFS_WIDGET, Context.MODE_PRIVATE)
+            .edit()
+            .remove("card_$appWidgetId")
+            .apply()
+    }
+
     fun updateAll(context: Context) {
         val mgr = AppWidgetManager.getInstance(context)
         val snapshot = TasasRepository.loadCached(context)
@@ -40,11 +60,14 @@ object WidgetUpdater {
 
         val compactIds = mgr.getAppWidgetIds(ComponentName(context, TasasCompactWidgetProvider::class.java))
         for (id in compactIds) {
-            mgr.updateAppWidget(id, buildCompactViews(context, id))
+            mgr.updateAppWidget(id, buildCompactViews(context, id, snapshot))
         }
-        if (compactIds.isNotEmpty()) {
-            mgr.notifyAppWidgetViewDataChanged(compactIds, R.id.widget_flipper)
-        }
+    }
+
+    fun updateSingleCompact(context: Context, appWidgetId: Int) {
+        val mgr = AppWidgetManager.getInstance(context)
+        val snapshot = TasasRepository.loadCached(context)
+        mgr.updateAppWidget(appWidgetId, buildCompactViews(context, appWidgetId, snapshot))
     }
 
     private fun openAppIntent(context: Context): PendingIntent {
@@ -59,20 +82,6 @@ object WidgetUpdater {
         )
     }
 
-    private fun stackClickTemplateIntent(context: Context, appWidgetId: Int): PendingIntent {
-        val intent = Intent(context, TasasCompactWidgetProvider::class.java).apply {
-            action = ACTION_STACK_CLICK
-            putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
-            data = Uri.parse("vex://stackclick/$appWidgetId")
-        }
-        return PendingIntent.getBroadcast(
-            context,
-            3000 + appWidgetId,
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
-        )
-    }
-
     private fun refreshIntent(context: Context, cls: Class<*>): PendingIntent {
         val intent = Intent(context, cls).apply {
             action = ACTION_REFRESH_WIDGET
@@ -80,6 +89,20 @@ object WidgetUpdater {
         return PendingIntent.getBroadcast(
             context,
             cls.name.hashCode(),
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+
+    private fun deckNavIntent(context: Context, appWidgetId: Int, action: String, reqOffset: Int): PendingIntent {
+        val intent = Intent(context, TasasCompactWidgetProvider::class.java).apply {
+            this.action = action
+            putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+            data = Uri.parse("vex://deck/$action/$appWidgetId")
+        }
+        return PendingIntent.getBroadcast(
+            context,
+            reqOffset + appWidgetId,
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
@@ -131,15 +154,75 @@ object WidgetUpdater {
         return rv
     }
 
-    @Suppress("DEPRECATION")
-    fun buildCompactViews(context: Context, appWidgetId: Int): RemoteViews {
+    fun buildCompactViews(context: Context, appWidgetId: Int, s: TasasSnapshot?): RemoteViews {
         val rv = RemoteViews(context.packageName, R.layout.widget_tasas_compact)
-        val svcIntent = Intent(context, TasasFlipperService::class.java).apply {
-            putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
-            data = Uri.parse("vex://stack/$appWidgetId")
+        val idx = getCardIndex(context, appWidgetId)
+
+        // Click targets explicitos (100% compatibles con Android 15 / POCO Launcher)
+        val nextPi = deckNavIntent(context, appWidgetId, ACTION_DECK_NEXT, 4000)
+        val prevPi = deckNavIntent(context, appWidgetId, ACTION_DECK_PREV, 6000)
+
+        rv.setOnClickPendingIntent(R.id.btn_deck_open, openAppIntent(context))
+        rv.setOnClickPendingIntent(R.id.btn_deck_next, nextPi)
+        rv.setOnClickPendingIntent(R.id.tv_deck_dots, nextPi)
+        rv.setOnClickPendingIntent(R.id.btn_deck_prev, prevPi)
+        rv.setOnClickPendingIntent(
+            R.id.btn_deck_refresh,
+            refreshIntent(context, TasasCompactWidgetProvider::class.java)
+        )
+
+        val dots = buildString {
+            for (i in 0 until TOTAL_CARDS) append(if (i == idx) '●' else '○')
         }
-        rv.setRemoteAdapter(R.id.widget_flipper, svcIntent)
-        rv.setPendingIntentTemplate(R.id.widget_flipper, stackClickTemplateIntent(context, appWidgetId))
+        rv.setTextViewText(R.id.tv_deck_dots, dots)
+
+        if (s == null || !s.hasAnyRate()) {
+            rv.setTextViewText(R.id.tv_deck_label, "VEX")
+            rv.setTextColor(R.id.tv_deck_label, COLOR_UP)
+            rv.setTextViewText(R.id.tv_deck_value, "--")
+            rv.setTextViewText(R.id.tv_deck_sub, "Toca ⟳ para actualizar")
+            rv.setTextColor(R.id.tv_deck_sub, COLOR_FLAT)
+            return rv
+        }
+
+        val rawTime = TasasRepository.formatUpdatedCompact(s.updatedAt)
+        val shortTime = rawTime.substringAfter("· ", rawTime)
+
+        when (idx) {
+            0 -> {
+                rv.setTextViewText(R.id.tv_deck_label, "USD BCV · $shortTime")
+                rv.setTextColor(R.id.tv_deck_label, COLOR_UP)
+                rv.setTextViewText(R.id.tv_deck_value, TasasRepository.formatBs(s.dolarBcv))
+                rv.setTextViewText(R.id.tv_deck_sub, "Bs. · ${TasasRepository.formatTrendPill(s.trendUsd)}")
+                rv.setTextColor(R.id.tv_deck_sub, trendColor(s.trendUsd))
+            }
+            1 -> {
+                rv.setTextViewText(R.id.tv_deck_label, "EUR BCV · $shortTime")
+                rv.setTextColor(R.id.tv_deck_label, COLOR_FLAT)
+                rv.setTextViewText(R.id.tv_deck_value, TasasRepository.formatBs(s.euroBcv))
+                rv.setTextViewText(R.id.tv_deck_sub, "Bs. · ${TasasRepository.formatTrendPill(s.trendEur)}")
+                rv.setTextColor(R.id.tv_deck_sub, trendColor(s.trendEur))
+            }
+            2 -> {
+                rv.setTextViewText(R.id.tv_deck_label, "USDT P2P · $shortTime")
+                rv.setTextColor(R.id.tv_deck_label, COLOR_UP)
+                rv.setTextViewText(R.id.tv_deck_value, TasasRepository.formatBs(s.usdtBinance))
+                rv.setTextViewText(R.id.tv_deck_sub, "Bs. · ${TasasRepository.formatTrendPill(s.trendUsdt)}")
+                rv.setTextColor(R.id.tv_deck_sub, trendColor(s.trendUsdt))
+            }
+            else -> {
+                val diffBs = if (s.dolarBcv != null && s.usdtBinance != null) {
+                    "Bs. ${TasasRepository.formatBs(s.usdtBinance - s.dolarBcv)}"
+                } else {
+                    "USDT vs BCV"
+                }
+                rv.setTextViewText(R.id.tv_deck_label, "BRECHA · $shortTime")
+                rv.setTextColor(R.id.tv_deck_label, COLOR_UP)
+                rv.setTextViewText(R.id.tv_deck_value, TasasRepository.formatPct(s.brechaUsdPct, 2))
+                rv.setTextViewText(R.id.tv_deck_sub, diffBs)
+                rv.setTextColor(R.id.tv_deck_sub, COLOR_FLAT)
+            }
+        }
         return rv
     }
 }
@@ -170,35 +253,37 @@ class TasasCompactWidgetProvider : AppWidgetProvider() {
         }
     }
 
-    @Suppress("DEPRECATION")
+    override fun onDeleted(context: Context, appWidgetIds: IntArray) {
+        super.onDeleted(context, appWidgetIds)
+        for (id in appWidgetIds) {
+            WidgetUpdater.clearCardIndex(context, id)
+        }
+    }
+
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
         when (intent.action) {
             WidgetUpdater.ACTION_REFRESH_WIDGET -> {
                 SyncScheduler.triggerImmediateRefresh(context)
             }
-            WidgetUpdater.ACTION_STACK_CLICK -> {
+            WidgetUpdater.ACTION_DECK_NEXT -> {
                 val id = intent.getIntExtra(
                     AppWidgetManager.EXTRA_APPWIDGET_ID,
                     AppWidgetManager.INVALID_APPWIDGET_ID
                 )
-                when (intent.getStringExtra(WidgetUpdater.EXTRA_CARD_ACTION)) {
-                    WidgetUpdater.CARD_ACTION_REFRESH -> {
-                        SyncScheduler.triggerImmediateRefresh(context)
-                    }
-                    WidgetUpdater.CARD_ACTION_NEXT -> {
-                        if (id != AppWidgetManager.INVALID_APPWIDGET_ID) {
-                            val rv = RemoteViews(context.packageName, R.layout.widget_tasas_compact)
-                            rv.showNext(R.id.widget_flipper)
-                            AppWidgetManager.getInstance(context).partiallyUpdateAppWidget(id, rv)
-                        }
-                    }
-                    else -> {
-                        val open = Intent(context, MainActivity::class.java).apply {
-                            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-                        }
-                        context.startActivity(open)
-                    }
+                if (id != AppWidgetManager.INVALID_APPWIDGET_ID) {
+                    WidgetUpdater.stepCardIndex(context, id, +1)
+                    WidgetUpdater.updateSingleCompact(context, id)
+                }
+            }
+            WidgetUpdater.ACTION_DECK_PREV -> {
+                val id = intent.getIntExtra(
+                    AppWidgetManager.EXTRA_APPWIDGET_ID,
+                    AppWidgetManager.INVALID_APPWIDGET_ID
+                )
+                if (id != AppWidgetManager.INVALID_APPWIDGET_ID) {
+                    WidgetUpdater.stepCardIndex(context, id, -1)
+                    WidgetUpdater.updateSingleCompact(context, id)
                 }
             }
         }
