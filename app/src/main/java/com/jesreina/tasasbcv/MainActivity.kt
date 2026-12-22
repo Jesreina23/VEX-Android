@@ -1162,7 +1162,7 @@ private fun HistorialTerminalSection(historial: List<HistorialDia>, palette: Vex
 
 private enum class CalcBase(val code: String, val label: String, val symbol: String) {
     BS("BS", "Bolívares", "Bs."),
-    USD("USD", "Dólar BCV", "$"),
+    USD("BCV", "BCV", "$"),
     EUR("EUR", "Euro BCV", "€"),
     USDT("USDT", "USDT Binance", "₮")
 }
@@ -1424,7 +1424,7 @@ private fun CalculadoraEditorialTab(
             item {
                 CalcDividerRow(
                     code = "USD",
-                    title = "Dólar BCV",
+                    title = "BCV",
                     subtitle = "Tasa oficial BCV",
                     value = eqUsd,
                     prefix = "$",
